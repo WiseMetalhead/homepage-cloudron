@@ -1,0 +1,21 @@
+{
+  "id": "dev.homepage.cloudron",
+  "title": "Homepage",
+  "author": "Vladislav Lishchenko <vladleegit@proton.me>",
+  "description": "A modern, fully static, fast, secure fully proxied, highly customizable application dashboard with integrations for over 100 services and translations into multiple languages. Easily configured via YAML files or through docker label discovery.",
+  "tagline": "A highly customizable homepage (or startpage / application dashboard) with Docker and service API integrations.",
+  "version": "1.0.0",
+  "healthCheckPath": "/",
+  "httpPort": 3000,
+  "addons": {
+    "localstorage": {},
+    "proxyAuth": {}
+  },
+  "manifestVersion": 2,
+  "website": "https://gethomepage.dev/",
+  "icon": "file://homepage.png",
+  "tags": ["dashboard", "homepage"],
+  "memoryLimit": 512,
+  "postInstallMessage": "Homepage is installed! Edit /app/data/services.yaml to configure your dashboard."
+}
+
