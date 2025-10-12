@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y curl ca-certificates tar && rm -rf /var
 # Установим Node.js LTS (20.x) и pnpm
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
     apt-get install -y nodejs && \
-    npm install -g pnpm
+    npm install -g pnpm@10.8.1
 
 # Рабочая директория для приложения
 WORKDIR /app/code
@@ -15,10 +15,8 @@ WORKDIR /app/code
 RUN curl -L https://github.com/gethomepage/homepage/archive/refs/tags/v1.5.0.tar.gz \
     | tar -zxvf - --strip-components=1 -C /app/code
 
-# Устанавливаем PNPM и собираем проект
-RUN npm install -g pnpm@10.8.1 && \
-    pnpm install --frozen-lockfile && \
-    pnpm build
+# Собираем из исходников
+RUN pnpm install --frozen-lockfile && pnpm build
 
 # Создадим директорию данных и назначим владельца
 RUN mkdir -p /app/data && chown cloudron:cloudron /app/data
@@ -28,9 +26,6 @@ VOLUME /app/data
 
 # Порт, который слушает приложение
 EXPOSE 3000
-
-# Добавим конфиг по умолчанию
-COPY configs /app/code/configs
 
 # Копируем стартовый скрипт и делаем его исполняемым
 COPY start.sh /app/code/start.sh
