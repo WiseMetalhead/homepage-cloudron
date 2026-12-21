@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [mode, domain, extraStorage] = process.argv.slice(2);
+const [mode, domain, extraStorage, backgroundFile] = process.argv.slice(2);
 const origin = `https://${domain}`;
 const baseUrl = "http://127.0.0.1:3000";
 const hasPassword = mode !== "oidc";
@@ -59,7 +59,20 @@ if (hasPassword) {
     const session = login.headers.getSetCookie().find((cookie) => cookie.startsWith("__Secure-next-auth.session-token="));
     assert.ok(session?.includes("; Secure"), "Successful login must set a secure session cookie");
     const headers = { Cookie: session.split(";")[0] };
-    assert.equal((await request("/", { headers })).status, 200);
+    const dashboard = await request("/", { headers });
+    assert.equal(dashboard.status, 200);
+
+    if (backgroundFile) {
+        const path = `/images/custom/${backgroundFile}`;
+        assert.ok((await dashboard.text()).includes(path), "The dashboard must use the configured background");
+        const anonymousImage = await request(path);
+        assert.equal(anonymousImage.status, 307);
+        assert.match(anonymousImage.headers.get("location"), /\/auth\/signin/);
+        const image = await request(path, { headers });
+        assert.equal(image.status, 200);
+        assert.match(image.headers.get("content-type"), /^image\/webp/);
+        assert.deepEqual(Buffer.from(await image.arrayBuffer()), await readFile(`/app/data/images/${backgroundFile}`));
+    }
 
     assert.equal((await request("/api/widgets/resources?type=disk&target=/media/unmounted", { headers })).status, 404);
 

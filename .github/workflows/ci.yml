@@ -27,5 +27,5 @@ jobs:
       - name: Build package image
         run: docker build --tag homepage-cloudron:test .
 
-      - name: Test sign-in, persistence and both disk mounts
+      - name: Test sign-in, image uploads, persistence and both disk mounts
         run: ./test/ci-smoke.sh homepage-cloudron:test

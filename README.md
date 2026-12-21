@@ -19,6 +19,19 @@ The first release may be marked as testing while it completes Cloudron acceptanc
 
 Use **File Manager** to edit `services.yaml`, `bookmarks.yaml`, `settings.yaml` and `widgets.yaml`. See the [Homepage configuration reference](https://gethomepage.dev/configs/).
 
+### Background image
+
+1. Open the app's **File Manager** in Cloudron and upload `background.webp` to the **images** folder (`/app/data/images`).
+2. Set `background` in `settings.yaml` to the URL path of the uploaded image.
+
+   ```yaml
+   background: /images/custom/background.webp
+   ```
+
+3. Restart the app in Cloudron so Homepage discovers the file, then reload the dashboard. Restart again when you upload a file with a new name.
+
+The **images** folder is included in app backups. See the [Homepage settings reference](https://gethomepage.dev/configs/settings/#background-image) for background filters and opacity.
+
 ### Sign-in
 
 The installer offers two user management modes.

@@ -40,7 +40,8 @@ COPY LICENSE /app/pkg/LICENSE
 COPY start.sh /app/pkg/start.sh
 
 RUN chmod 0755 /app/pkg/start.sh && \
-    ln -s /run/homepage/cache /app/code/.next/cache
+    ln -s /run/homepage/cache /app/code/.next/cache && \
+    ln -sT /app/data/images /app/code/public/images/custom
 
 EXPOSE 3000
 CMD ["/app/pkg/start.sh"]

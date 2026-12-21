@@ -13,8 +13,9 @@ unset HOMEPAGE_OIDC_ISSUER HOMEPAGE_OIDC_CLIENT_ID HOMEPAGE_OIDC_CLIENT_SECRET H
 export HOMEPAGE_OIDC_AUTO_LOGIN=false
 
 install -d -o cloudron -g cloudron /run/homepage /run/homepage/cache
+mkdir -p /app/data/images
 # Cloudron can reset data ownership when storage is moved or restored.
-# Keep the server's YAML writable and the credentials owned by root.
+# Keep the app data writable and the credentials owned by root.
 if [[ -L /app/data/.auth ]]; then
     echo "The Homepage authentication directory must be a regular directory." >&2
     exit 1

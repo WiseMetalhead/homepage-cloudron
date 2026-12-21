@@ -9,6 +9,7 @@ APP="homepage-cloudron-app-${SUFFIX}"
 DATA="homepage-cloudron-data-${SUFFIX}"
 DOMAIN=homepage.example.test
 BASE_URL=http://127.0.0.1:3000
+BACKGROUND_FILE=smoke-background.webp
 storage_args=()
 if [[ -n "${HOMEPAGE_TEST_STORAGE:-}" ]]; then
     storage_args+=(--mount "type=bind,source=${HOMEPAGE_TEST_STORAGE},target=/media/storage,readonly")
@@ -67,7 +68,8 @@ start_app() {
 }
 
 check_auth() {
-    "${ENGINE}" exec --interactive "${APP}" node --input-type=module - "$1" "${DOMAIN}" "${HOMEPAGE_TEST_STORAGE:-}" < test/auth.mjs
+    "${ENGINE}" exec --interactive "${APP}" node --input-type=module - \
+        "$1" "${DOMAIN}" "${HOMEPAGE_TEST_STORAGE:-}" "${2:-}" < test/auth.mjs
 }
 
 "${ENGINE}" volume create "${DATA}" >/dev/null
@@ -87,9 +89,12 @@ if [[ -n "${HOMEPAGE_TEST_STORAGE:-}" ]]; then
     test "$("${ENGINE}" exec "${APP}" stat -c %d /app/data)" != "$("${ENGINE}" exec "${APP}" stat -c %d /media/storage)"
 fi
 
-# Configuration and sign-in state must survive rebuilding the container.
+# Configuration, uploaded images and sign-in state must survive replacing the container.
 before="$("${ENGINE}" exec "${APP}" sha256sum /app/data/.auth/session-secret /app/data/.auth/password)"
-"${ENGINE}" exec --user cloudron "${APP}" sh -c 'printf "%s\n" "title: Homepage smoke test" > /app/data/settings.yaml'
+"${ENGINE}" exec --interactive --user cloudron "${APP}" sh -c 'cat > "/app/data/images/$1"' sh "${BACKGROUND_FILE}" \
+    < assets/signin-banner-on-light.webp
+"${ENGINE}" exec --user cloudron "${APP}" sh -c \
+    'printf "%s\n" "title: Homepage smoke test" "background: /images/custom/$1" > /app/data/settings.yaml' sh "${BACKGROUND_FILE}"
 "${ENGINE}" exec "${APP}" chown root:root /app/data/settings.yaml /app/data/widgets.yaml
 "${ENGINE}" rm -f "${APP}" >/dev/null
 start_app oidc
@@ -101,7 +106,7 @@ test "$("${ENGINE}" exec "${APP}" stat -c '%u:%a' /app/data/.auth/session-secret
 
 "${ENGINE}" rm -f "${APP}" >/dev/null
 start_app both
-check_auth both
+check_auth both "${BACKGROUND_FILE}"
 after="$("${ENGINE}" exec "${APP}" sha256sum /app/data/.auth/session-secret /app/data/.auth/password)"
 test "${before}" = "${after}"
 
