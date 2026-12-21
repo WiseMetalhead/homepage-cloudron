@@ -91,10 +91,10 @@ fi
 
 # Configuration, uploaded images and sign-in state must survive replacing the container.
 before="$("${ENGINE}" exec "${APP}" sha256sum /app/data/.auth/session-secret /app/data/.auth/password)"
-"${ENGINE}" exec --interactive --user cloudron "${APP}" sh -c 'cat > "/app/data/images/$1"' sh "${BACKGROUND_FILE}" \
-    < assets/signin-banner-on-light.webp
-"${ENGINE}" exec --user cloudron "${APP}" sh -c \
-    'printf "%s\n" "title: Homepage smoke test" "background: /images/custom/$1" > /app/data/settings.yaml' sh "${BACKGROUND_FILE}"
+"${ENGINE}" exec --interactive --user cloudron "${APP}" tee "/app/data/images/${BACKGROUND_FILE}" \
+    < assets/signin-banner-on-light.webp >/dev/null
+printf '%s\n' 'title: Homepage smoke test' "background: /images/custom/${BACKGROUND_FILE}" |
+    "${ENGINE}" exec --interactive --user cloudron "${APP}" tee /app/data/settings.yaml >/dev/null
 "${ENGINE}" exec "${APP}" chown root:root /app/data/settings.yaml /app/data/widgets.yaml
 "${ENGINE}" rm -f "${APP}" >/dev/null
 start_app oidc
