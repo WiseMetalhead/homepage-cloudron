@@ -1,35 +1,90 @@
 # Homepage for Cloudron
 
-This repository contains files needed to build and install Homepage on [Cloudron](https://cloudron.io).
-It’s based on [timconsidine/homepage-cloudron](https://git.cloudron.io/timconsidine/homepage-cloudron)
+This repository packages [Homepage](https://gethomepage.dev/) as a Cloudron Community App. It builds a pinned Homepage release and runs the standalone Node.js server as Cloudron's unprivileged user. Cloudron handles TLS and can provide sign-in through OpenID Connect (OIDC). YAML configuration stays in `/app/data` and is included in app backups. Small compatibility patches allow the Homepage password alongside Cloudron sign-in and let the Resources widget read Cloudron bind mounts.
 
-## Disclaimer
+## Install
 
-I’m not a developer and don’t have deep knowledge of Docker or app development. This project is mainly a learning exercise for me. Some parts were modified manually, others debugged with the **help of AI (!)** (mostly for analyzing error logs).
+Add this Community App URL in the Cloudron dashboard.
 
-## Changes compared to the [timconsidine/homepage-cloudron](https://git.cloudron.io/timconsidine/homepage-cloudron)
+```text
+https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/CloudronVersions.json
+```
 
-- Updated the Cloudron base image to 5.0.0
-- Switched to pnpm for building Homepage from source
-- Source taken from the official Homepage repo, version [1.5.0](https://github.com/gethomepage/homepage/releases/tag/v1.5.0)
-- All customizable files moved to `/app/data` (for example, services are now defined in `services.yaml` instead of `settings.yaml`)
-- Added support for the `HOMEPAGE_ALLOWED_HOSTS` environment variable — now required to access Homepage via its Cloudron domain
+The first release may be marked as testing while it completes Cloudron acceptance.
 
-## Build & Install
+![Homepage in light mode](screenshots/web-light.png)
+![Homepage in dark mode](screenshots/web-dark.png)
 
-1. Clone this repo
-2. Run `cloudron build` (install Cloudron CLI first if you haven’t already)
-3. Run `cloudron install`
-4. You're good to go!
+## Configuration
 
-- - -
-No extra steps are needed after building and installing — everything works out of the box.
-You might notice some harmless log messages; they don’t affect functionality.
-I may revisit those later.
+Use **File Manager** to edit `services.yaml`, `bookmarks.yaml`, `settings.yaml` and `widgets.yaml`. See the [Homepage configuration reference](https://gethomepage.dev/configs/).
 
-## Known limitation
+### Sign-in
 
-The disk space widget won’t work correctly if your server or VPS has multiple disks.
-Homepage requires each disk to be mounted as a separate volume, which isn’t ideal for security reasons.
-Because of that, the remaining space will only be shown for the main disk.
+The installer offers two user management modes.
 
+- **Cloudron accounts (OIDC).** Choose the Cloudron users and groups that can sign in. The Homepage login page displays the Cloudron sign-in button.
+- **Homepage password.** Choose **Leave user management to the app**. In the app's Web Terminal, read the generated password with `cat /app/data/.auth/password`. Homepage uses one dashboard password. Only give it to people who should have access to the entire dashboard.
+
+To show both choices on the same sign-in page, install with Cloudron user management and then run the following command.
+
+```sh
+cloudron env set --app homepage.example.com HOMEPAGE_ENABLE_PASSWORD_FALLBACK=true
+```
+
+Read the generated password in Web Terminal after the app restarts. Anyone with this password can sign in independently of Cloudron's user and group restrictions. The setting is off by default. This package carries a small upstream patch to display both providers when both are enabled.
+
+### Migrate from the earlier custom package
+
+The previous package used Cloudron proxy authentication. For migration, install a fresh copy using the desired sign-in mode and copy the existing YAML and custom CSS or JS from the old installation's `/app/data` into the new one. Check the dashboard and reattach any external mounts before switching domains.
+
+### Disk usage
+
+1. In Cloudron, add a volume for each additional filesystem you want to monitor. A dedicated empty directory on the filesystem is sufficient.
+2. In Homepage's **Storage → Mounts**, attach each volume in read-only mode. Cloudron exposes it at `/media/<volume-name>`.
+3. Run `df -akPT` in Homepage's Web Terminal to find mount points inside the container. Use the exact paths from the **Mounted on** column in `widgets.yaml`.
+
+This example uses `/app/data` for the first filesystem and `/media/storage` for the second.
+
+```yaml
+- resources:
+    disk:
+      - /app/data
+      - /media/storage
+```
+
+The paths must refer to distinct filesystems for the numbers to describe separate disks. The `-a` flag includes bind mounts that GNU `df` normally hides. Use `/` when checking the filesystem that backs the container's root. If Cloudron data has been moved, check which filesystem `/app/data` belongs to before using it as the system disk. To get host metrics without mounting any host directories into Homepage, use the [Glances widget](https://gethomepage.dev/widgets/services/glances/) with Glances running on the host.
+
+## Development
+
+Build and install the source package with the Cloudron CLI.
+
+```sh
+cloudron install --location homepage-test
+cloudron update --app homepage-test.example.com
+```
+
+Build and test the package in an isolated read-only container.
+
+```sh
+docker build --tag homepage-cloudron:test .
+./scripts/check-metadata.sh
+./test/smoke.sh homepage-cloudron:test
+```
+
+To also check the second-disk widget, set `HOMEPAGE_TEST_STORAGE` to an absolute directory on a separate local filesystem. The test attaches it read-only. To use Podman, set `CONTAINER_ENGINE=podman`.
+
+## Updating Homepage
+
+1. Update `HOMEPAGE_VERSION` in the Dockerfile and `upstreamVersion` in the manifest. Renovate normally opens this pull request.
+2. Review upstream release notes and verify that the packaging patches still apply.
+3. Bump the independent package `version` and add a matching section to `CHANGELOG`.
+4. Merge after CI passes. Run the **Publish or promote package** workflow on `main` with `publish-testing`. Make the GHCR package public so Cloudron can pull the image from the catalog.
+5. On a Cloudron instance, check installation from the catalog, allowed and denied Cloudron accounts, password sign-in, both methods together, two mounted filesystems, backup and restore, and update.
+6. Run the workflow with `promote-published` after acceptance. The catalog retains the tested image by digest.
+
+Package versions use semver independently of Homepage. Use a patch release for routine updates, a minor release for compatible changes, and a major release for changes that require migration.
+
+## License
+
+Homepage and the packaging are licensed under GPL-3.0. The sign-in banners come from [Homepage 2.10.0](https://github.com/gethomepage/homepage/tree/v2.10.0/images). See the [package license](LICENSE).

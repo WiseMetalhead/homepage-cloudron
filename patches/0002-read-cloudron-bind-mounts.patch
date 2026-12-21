@@ -1,0 +1,59 @@
+diff --git a/src/pages/api/widgets/resources.js b/src/pages/api/widgets/resources.js
+index e1ec1d5..9dfb21e 100644
+--- a/src/pages/api/widgets/resources.js
++++ b/src/pages/api/widgets/resources.js
+@@ -1,9 +1,43 @@
++import { execFile } from "node:child_process";
++import { promisify } from "node:util";
++
+ import si from "systeminformation";
+
+ import { withAuth } from "utils/auth";
+ import createLogger from "utils/logger";
+
+ const logger = createLogger("resources");
++const execFileAsync = promisify(execFile);
++
++// GNU df can omit bind mounts when listing all filesystems. Query a Cloudron
++// mount directly when systeminformation did not report that exact path.
++async function getCloudronMount(requested) {
++  if (requested !== "/app/data" && !/^\/media\/[^/]+$/.test(requested)) return undefined;
++
++  try {
++    const { stdout } = await execFileAsync(
++      "df",
++      ["--block-size=1", "--output=source,fstype,size,used,avail,pcent,target", "--", requested],
++      { env: { ...process.env, LC_ALL: "C" }, timeout: 3000 },
++    );
++    const columns = stdout.trim().split("\n").at(-1)?.match(/^(.+?)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%\s+(.+)$/);
++    if (!columns || columns[7] !== requested) return undefined;
++
++    const [, fs, type, size, used, available, use, mount] = columns;
++    return {
++      fs,
++      type,
++      size: Number(size),
++      used: Number(used),
++      available: Number(available),
++      use: Number(use),
++      mount,
++      rw: null,
++    };
++  } catch {
++    return undefined;
++  }
++}
+
+ function isMissingNetworkStat(networkData, interfaceName) {
+   return (
+@@ -38,9 +72,7 @@ async function handler(req, res) {
+     const fsSize = await si.fsSize();
+     logger.debug("fsSize:", JSON.stringify(fsSize));
+
+-    const drive = fsSize.find((fs) => {
+-      return fs.mount === requested;
+-    });
++    const drive = fsSize.find((fs) => fs.mount === requested) ?? (await getCloudronMount(requested));
+
+     if (!drive) {
+       logger.warn(`Drive not found for target: ${requested}`);

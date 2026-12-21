@@ -1,21 +1,47 @@
 {
   "id": "com.homepage.cloudron",
   "title": "Homepage",
-  "author": "Vladislav Lishchenko <vladleegit@proton.me>",
-  "description": "A modern, fully static, fast, secure fully proxied, highly customizable application dashboard with integrations for over 100 services and translations into multiple languages. Easily configured via YAML files or through docker label discovery.",
-  "tagline": "A highly customizable homepage (or startpage / application dashboard) with Docker and service API integrations.",
-  "version": "1.0.1",
-  "healthCheckPath": "/",
+  "version": "2.0.0",
+  "upstreamVersion": "2.10.0",
+  "tagline": "A customizable dashboard for services, bookmarks and system metrics",
+  "website": "https://gethomepage.dev/",
+  "packageUrl": "https://github.com/WiseMetalhead/homepage-cloudron",
+  "packagerName": "WiseMetalhead",
+  "packagerUrl": "https://github.com/WiseMetalhead",
+  "minBoxVersion": "10.0.0",
+  "healthCheckPath": "/api/healthcheck",
   "httpPort": 3000,
+  "memoryLimit": 536870912,
+  "iconUrl": "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/logo.png",
+  "description": "file://DESCRIPTION.md",
+  "postInstallMessage": "file://POSTINSTALL.md",
+  "changelog": "file://CHANGELOG",
+  "tags": [
+    "dashboard",
+    "bookmarks",
+    "monitoring"
+  ],
   "addons": {
     "localstorage": {},
-    "proxyAuth": {}
+    "oidc": {
+      "loginRedirectUri": "/api/auth/callback/homepage-oidc",
+      "tokenSignatureAlgorithm": "RS256"
+    }
   },
   "manifestVersion": 2,
-  "website": "https://gethomepage.dev/",
-  "icon": "file://homepage.png",
-  "tags": ["dashboard", "homepage"],
-  "memoryLimit": 512,
-  "postInstallMessage": "Homepage is installed! Edit /app/data/services.yaml and to configure your dashboard."
+  "optionalSso": true,
+  "checklist": {
+    "first-oidc-sign-in": {
+      "sso": true,
+      "message": "Open Homepage and sign in with your Cloudron account."
+    },
+    "initial-password": {
+      "sso": false,
+      "message": "Read the generated dashboard password in Web Terminal: cat /app/data/.auth/password"
+    }
+  },
+  "mediaLinks": [
+    "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/screenshots/web-light.png",
+    "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/screenshots/web-dark.png"
+  ]
 }
-

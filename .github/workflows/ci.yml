@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate metadata and scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          curl -fsSL https://docs.cloudron.io/packaging/manifest.json -o "${RUNNER_TEMP}/cloudron-manifest-schema.json"
+          pipx run check-jsonschema --schemafile "${RUNNER_TEMP}/cloudron-manifest-schema.json" CloudronManifest.json
+          ./scripts/check-metadata.sh
+          shellcheck start.sh scripts/check-metadata.sh test/smoke.sh test/ci-smoke.sh
+
+      - name: Build package image
+        run: docker build --tag homepage-cloudron:test .
+
+      - name: Test sign-in, persistence and both disk mounts
+        run: ./test/ci-smoke.sh homepage-cloudron:test

@@ -1,0 +1,29 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  dependencyDashboard: true,
+  labels: ["dependencies"],
+  packageRules: [
+    {
+      matchDepNames: ["gethomepage/homepage"],
+      groupName: "Homepage upstream",
+      rangeStrategy: "replace"
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["cloudron/node-base"],
+      versioning: "regex:^(?<major>24)-(?<minor>[0-9]{8})$"
+    }
+  ],
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^CloudronManifest\\.json$/"],
+      matchStrings: ["\\\"upstreamVersion\\\": \\\"(?<currentValue>[^\\\"]+)\\\""],
+      datasourceTemplate: "github-releases",
+      depNameTemplate: "gethomepage/homepage",
+      versioningTemplate: "semver",
+      extractVersionTemplate: "^v(?<version>.+)$"
+    }
+  ]
+}
