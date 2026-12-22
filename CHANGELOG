@@ -1,3 +1,10 @@
+[2.3.0]
+* Add collapsible summaries and theme-aware surfaces to the storage and Cloudron widgets.
+* Support hiding OMV disks, naming filesystems, and choosing which filesystems to total.
+* Keep disk alias keys out of the default display and allow showing them during setup.
+* Add configurable refresh intervals with hourly defaults and background refresh of cached snapshots.
+* Disclose AI-assisted packaging and describe the package-specific widgets in the catalog.
+
 [2.2.1]
 * Support PocketBase superuser login and regular-user tokens in the Beszel disks widget.
 * Preserve widget API error messages behind hosting proxies.

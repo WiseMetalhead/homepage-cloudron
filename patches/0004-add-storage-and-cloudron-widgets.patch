@@ -1,8 +1,8 @@
 diff --git a/public/locales/en/common.json b/public/locales/en/common.json
-index e33ef41..509c965 100644
+index e33ef41..58a013e 100644
 --- a/public/locales/en/common.json
 +++ b/public/locales/en/common.json
-@@ -20,6 +20,42 @@
+@@ -20,6 +20,49 @@
          "minutes": "m",
          "seconds": "s"
      },
@@ -11,14 +11,19 @@ index e33ef41..509c965 100644
 +        "attemptUnavailable": "Attempt history unavailable",
 +        "available": "Available",
 +        "backupFailed": "Failed",
++        "backupFailureCount": "Failed sites {{count}}",
++        "backupProgressCount": "Running {{count}}",
 +        "backupRunning": "In progress",
 +        "backupSite": "Storage",
++        "backupSiteCount": "Sites {{count}}",
 +        "backupSites": "Backup storage",
 +        "backupSucceeded": "Succeeded",
 +        "backupUnavailable": "Backup list unavailable",
 +        "celsius": "{{value, number}} °C",
 +        "disk": "Disk",
++        "diskIssueCount": "SMART warnings {{count}}",
 +        "disks": "Disks",
++        "filesystemSummary": "Used ≈{{used}} · Available {{available}}",
 +        "healthy": "OK",
 +        "lastAttempt": "Last attempt",
 +        "lastBackup": "Last platform backup",
@@ -27,6 +32,7 @@ index e33ef41..509c965 100644
 +        "noBackupSites": "No backup storage configured",
 +        "noDisks": "No disks reported",
 +        "noVolumes": "No mounted filesystems",
++        "recentBackup": "Last backup {{value}}",
 +        "oldMeasurement": "Old measurement",
 +        "sleeping": "Sleeping",
 +        "smartError": "SMART error",
@@ -38,6 +44,7 @@ index e33ef41..509c965 100644
 +        "usage": "Usage",
 +        "used": "Used",
 +        "volume": "Volume",
++        "volumeCount": "Volumes {{count}}",
 +        "volumes": "Mounted filesystems",
 +        "volumesUnavailable": "Filesystem data unavailable",
 +        "warning": "Warning"
@@ -46,10 +53,10 @@ index e33ef41..509c965 100644
          "signout": "Sign out",
          "loginRequired": "Login Required",
 diff --git a/public/locales/ru/common.json b/public/locales/ru/common.json
-index 9453034..dfc341f 100644
+index 9453034..1f533c4 100644
 --- a/public/locales/ru/common.json
 +++ b/public/locales/ru/common.json
-@@ -20,6 +20,42 @@
+@@ -20,6 +20,49 @@
          "minutes": "мин",
          "seconds": "сек"
      },
@@ -58,14 +65,19 @@ index 9453034..dfc341f 100644
 +        "attemptUnavailable": "История запусков недоступна",
 +        "available": "Доступно",
 +        "backupFailed": "Ошибка",
++        "backupFailureCount": "Ошибки {{count}}",
++        "backupProgressCount": "Выполняется {{count}}",
 +        "backupRunning": "Выполняется",
 +        "backupSite": "Хранилище",
++        "backupSiteCount": "Хранилищ {{count}}",
 +        "backupSites": "Хранилища резервных копий",
 +        "backupSucceeded": "Успешно",
 +        "backupUnavailable": "Список копий недоступен",
 +        "celsius": "{{value, number}} °C",
 +        "disk": "Диск",
++        "diskIssueCount": "Предупреждения SMART {{count}}",
 +        "disks": "Диски",
++        "filesystemSummary": "Занято ≈{{used}} · Доступно {{available}}",
 +        "healthy": "В норме",
 +        "lastAttempt": "Последняя попытка",
 +        "lastBackup": "Последняя копия платформы",
@@ -74,6 +86,7 @@ index 9453034..dfc341f 100644
 +        "noBackupSites": "Хранилища резервных копий не настроены",
 +        "noDisks": "Нет данных о дисках",
 +        "noVolumes": "Нет смонтированных файловых систем",
++        "recentBackup": "Копия {{value}}",
 +        "oldMeasurement": "Устаревший замер",
 +        "sleeping": "Спит",
 +        "smartError": "Ошибка SMART",
@@ -85,6 +98,7 @@ index 9453034..dfc341f 100644
 +        "usage": "Заполнение",
 +        "used": "Занято",
 +        "volume": "Том",
++        "volumeCount": "Томов {{count}}",
 +        "volumes": "Смонтированные файловые системы",
 +        "volumesUnavailable": "Данные о файловых системах недоступны",
 +        "warning": "Предупреждение"
@@ -105,7 +119,7 @@ index 0000000..71c4ae5
 +}
 diff --git a/src/widgets/beszeldisks/proxy.js b/src/widgets/beszeldisks/proxy.js
 new file mode 100644
-index 0000000..dceed9e
+index 0000000..1588eb1
 --- /dev/null
 +++ b/src/widgets/beszeldisks/proxy.js
 @@ -0,0 +1,83 @@
@@ -120,10 +134,10 @@ index 0000000..dceed9e
 +  withSession,
 +} from "../storage/proxy";
 +
-+export function beszelDiskRows(records, aliases) {
++function beszelDiskRows(records, aliases, showAliasKeys) {
 +  return records.map((disk) => ({
 +    id: disk.id,
-+    aliasKey: disk.id,
++    aliasKey: showAliasKeys ? disk.id : undefined,
 +    name: aliasFor(aliases, disk.id) || disk.model || disk.name || disk.id,
 +    model: disk.model || null,
 +    device: disk.name,
@@ -178,7 +192,7 @@ index 0000000..dceed9e
 +      if (!items.length || page >= data.totalPages || items.length < 100) break;
 +    }
 +    return {
-+      disks: beszelDiskRows(records, widget.diskAliases),
++      disks: beszelDiskRows(records, widget.diskAliases, widget.showAliasKeys === true),
 +      systemOffline: system.status === "down" || system.status === "paused",
 +    };
 +  }
@@ -194,10 +208,10 @@ index 0000000..dceed9e
 +export default createSnapshotProxy("beszeldisks", collectBeszel);
 diff --git a/src/widgets/beszeldisks/proxy.test.js b/src/widgets/beszeldisks/proxy.test.js
 new file mode 100644
-index 0000000..7b8aec2
+index 0000000..bdb8079
 --- /dev/null
 +++ b/src/widgets/beszeldisks/proxy.test.js
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,107 @@
 +import cache from "memory-cache";
 +import { afterEach, describe, expect, it, vi } from "vitest";
 +
@@ -238,13 +252,22 @@ index 0000000..7b8aec2
 +        password: "fixture-password",
 +        systemId: "minipc",
 +        diskAliases: { disk123: "System" },
++        showAliasKeys: true,
 +      },
 +      new URL("https://beszel.example.test/"),
 +      AbortSignal.timeout(2000),
 +      "beszel",
 +    );
 +    expect(result).toEqual({
-+      disks: [expect.objectContaining({ name: "System", status: "healthy", temperature: null, measuredAt })],
++      disks: [
++        expect.objectContaining({
++          name: "System",
++          aliasKey: "disk123",
++          status: "healthy",
++          temperature: null,
++          measuredAt,
++        }),
++      ],
 +      systemOffline: false,
 +    });
 +    expect(fetch).toHaveBeenCalledTimes(3);
@@ -309,20 +332,20 @@ index 0000000..cb2338c
 +export default widget;
 diff --git a/src/widgets/cloudron/component.jsx b/src/widgets/cloudron/component.jsx
 new file mode 100644
-index 0000000..97db58e
+index 0000000..1d6c8eb
 --- /dev/null
 +++ b/src/widgets/cloudron/component.jsx
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,85 @@
 +import Container from "components/services/widget/container";
 +import { useTranslation } from "next-i18next/pages";
 +
++import Section from "../storage/section";
 +import { Status, Table } from "../storage/table";
-+
-+import useWidgetAPI from "utils/proxy/use-widget-api";
++import useSnapshot from "../storage/use-snapshot";
 +
 +export default function Cloudron({ service }) {
 +  const { t } = useTranslation();
-+  const { data, error } = useWidgetAPI(service.widget, undefined, undefined, { refreshInterval: 60_000 });
++  const { data, error } = useSnapshot(service.widget);
 +  const label = (name) => t(`storageHealth.${name}`);
 +  const renderDate = (value) =>
 +    value ? t("common.date", { value, formatParams: { value: { dateStyle: "short", timeStyle: "short" } } }) : "—";
@@ -370,14 +393,30 @@ index 0000000..97db58e
 +    },
 +  ];
 +
++  const latestBackup = data.sites.map(({ backupAt }) => Date.parse(backupAt)).filter(Number.isFinite);
++  const failedSites = data.sites.filter(({ status }) => status === "backupFailed").length;
++  const runningSites = data.sites.filter(({ status }) => status === "backupRunning").length;
++  const allSuccessful = data.sites.length > 0 && data.sites.every(({ status }) => status === "backupSucceeded");
++  const summary = [
++    t("storageHealth.backupSiteCount", { count: data.sites.length }),
++    latestBackup.length > 0 && t("storageHealth.recentBackup", { value: renderDate(Math.max(...latestBackup)) }),
++    allSuccessful && label("backupSucceeded"),
++    failedSites > 0 && t("storageHealth.backupFailureCount", { count: failedSites }),
++    runningSites > 0 && t("storageHealth.backupProgressCount", { count: runningSites }),
++  ]
++    .filter(Boolean)
++    .join(" · ");
++
 +  return (
 +    <Container service={service}>
 +      <div className="@container min-w-0 w-full">
 +        {(data.stale || error) && (
 +          <p className="px-2 pb-1 text-xs text-amber-700 dark:text-amber-300">{label("staleData")}</p>
 +        )}
-+        {!data.sites.length && <p className="p-2 text-xs opacity-75">{label("noBackupSites")}</p>}
-+        <Table label={label("backupSites")} columns={columns} rows={data.sites} />
++        <Section title={label("backupSites")} summary={summary}>
++          {!data.sites.length && <p className="p-2 text-xs opacity-85">{label("noBackupSites")}</p>}
++          <Table label={label("backupSites")} columns={columns} rows={data.sites} />
++        </Section>
 +      </div>
 +    </Container>
 +  );
@@ -623,10 +662,10 @@ index 0000000..45f12b8
 +}
 diff --git a/src/widgets/omvdisks/proxy.js b/src/widgets/omvdisks/proxy.js
 new file mode 100644
-index 0000000..fb3aebb
+index 0000000..59d7148
 --- /dev/null
 +++ b/src/widgets/omvdisks/proxy.js
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,160 @@
 +import { CookieJar } from "tough-cookie";
 +
 +import {
@@ -668,12 +707,13 @@ index 0000000..fb3aebb
 +  return "unknown";
 +}
 +
-+export function diskRows(disks, smart, aliases) {
++export function diskRows(disks, smart, aliases, hiddenDisks = []) {
 +  const readings = new Map(smart.map((disk) => [disk.canonicaldevicefile || disk.devicefile, disk]));
-+  return disks.map((disk) => {
++  return disks.flatMap((disk) => {
 +    const device = disk.canonicaldevicefile || disk.devicefile;
 +    const reading = readings.get(device);
 +    const aliasKey = stableDiskId(disk, disks);
++    if (hiddenDisks.includes(aliasKey) || hiddenDisks.includes(device)) return [];
 +    const status = diskStatus(reading?.overallstatus, reading?.powermode || disk.powermode);
 +    return {
 +      id: aliasKey || device,
@@ -687,17 +727,49 @@ index 0000000..fb3aebb
 +  });
 +}
 +
-+function filesystemRows(filesystems) {
-+  return filesystems
-+    .filter((filesystem) => filesystem.mountpoint)
-+    .map((filesystem) => ({
-+      id: filesystem.mountpoint,
-+      name: filesystem.label || filesystem.devicefile || filesystem.mountpoint,
-+      mountpoint: filesystem.mountpoint,
-+      used: typeof filesystem.used === "string" && filesystem.used !== "-1" ? filesystem.used : null,
-+      available: filesystem.available >= 0 ? numberOrNull(filesystem.available) : null,
++const byteUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
++
++function usedBytes(used) {
++  const match = typeof used === "string" && used.match(/^(\d+(?:[.,]\d+)?)\s*(B|KiB|MiB|GiB|TiB|PiB|EiB)$/);
++  return match ? Number(match[1].replace(",", ".")) * 1024 ** byteUnits.indexOf(match[2]) : null;
++}
++
++export function filesystemRows(filesystems, aliases, selection) {
++  const volumes = filesystems.filter((filesystem) => filesystem.mountpoint);
++  const rows = [];
++  const selectedStorage = new Set();
++  const counted = new Set();
++  let total = null;
++  for (const filesystem of volumes) {
++    const { mountpoint, uuid, label, devicefile } = filesystem;
++    const used = typeof filesystem.used === "string" && filesystem.used !== "-1" ? filesystem.used : null;
++    const available = filesystem.available >= 0 ? numberOrNull(filesystem.available) : null;
++    const bytesUsed = usedBytes(used);
++    const identity = uuid || filesystem.canonicaldevicefile || devicefile || mountpoint;
++    const selected = selection ? selection.includes(mountpoint) || selection.includes(uuid) : volumes.length === 1;
++    if (selected) selectedStorage.add(identity);
++    if (selected && !counted.has(identity) && bytesUsed !== null && available !== null) {
++      counted.add(identity);
++      total = {
++        used: (total?.used ?? 0) + bytesUsed,
++        available: (total?.available ?? 0) + available,
++      };
++    }
++    rows.push({
++      id: mountpoint,
++      name: aliasFor(aliases, mountpoint) || aliasFor(aliases, uuid) || label || devicefile || mountpoint,
++      mountpoint,
++      used,
++      available,
 +      percentage: filesystem.percentage >= 0 ? numberOrNull(filesystem.percentage) : null,
-+    }));
++    });
++  }
++  const selectionExists =
++    !selection || selection.every((id) => volumes.some(({ mountpoint, uuid }) => id === mountpoint || id === uuid));
++  return {
++    filesystems: rows,
++    filesystemTotal: selectionExists && counted.size === selectedStorage.size ? total : null,
++  };
 +}
 +
 +export async function collectOmv(widget, base, signal, key, previous) {
@@ -738,9 +810,15 @@ index 0000000..fb3aebb
 +    if (rejected) throw rejected.reason;
 +    if (!Array.isArray(results[0].value)) throw results[0].reason ?? new WidgetRequestError(502);
 +    const [disks, smart, filesystems] = results.map((result) => result.value);
++    const hiddenDisks = Array.isArray(widget.hiddenDisks) ? widget.hiddenDisks : [];
++    const rows = diskRows(disks, Array.isArray(smart) ? smart : [], widget.diskAliases, hiddenDisks);
++    const selection = Array.isArray(widget.summaryFilesystems) ? widget.summaryFilesystems : undefined;
++    const volumes = Array.isArray(filesystems)
++      ? filesystemRows(filesystems, widget.filesystemAliases, selection)
++      : { filesystems: previous?.filesystems ?? [], filesystemTotal: previous?.filesystemTotal ?? null };
 +    return {
-+      disks: diskRows(disks, Array.isArray(smart) ? smart : [], widget.diskAliases),
-+      filesystems: Array.isArray(filesystems) ? filesystemRows(filesystems) : (previous?.filesystems ?? []),
++      disks: rows.map((row) => ({ ...row, aliasKey: widget.showAliasKeys === true ? row.aliasKey : undefined })),
++      ...volumes,
 +      smartUnavailable: !Array.isArray(smart),
 +      filesystemsUnavailable: !Array.isArray(filesystems),
 +    };
@@ -750,14 +828,14 @@ index 0000000..fb3aebb
 +export default createSnapshotProxy("omvdisks", collectOmv);
 diff --git a/src/widgets/omvdisks/proxy.test.js b/src/widgets/omvdisks/proxy.test.js
 new file mode 100644
-index 0000000..50a1f50
+index 0000000..8389bd5
 --- /dev/null
 +++ b/src/widgets/omvdisks/proxy.test.js
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,97 @@
 +import cache from "memory-cache";
 +import { afterEach, describe, expect, it, vi } from "vitest";
 +
-+import { collectOmv, diskRows } from "./proxy";
++import { collectOmv, diskRows, filesystemRows } from "./proxy";
 +
 +vi.mock("utils/config/service-helpers", () => ({ default: vi.fn() }));
 +
@@ -789,6 +867,27 @@ index 0000000..50a1f50
 +      expect.objectContaining({ name: "Fixture Disk", aliasKey: null, status: "unknown" }),
 +      expect.objectContaining({ name: "Fixture Disk", aliasKey: null, status: "unknown" }),
 +    ]);
++  });
++
++  it("hides only disks matching the configured stable ID or current device path", () => {
++    const disks = [disk, { canonicaldevicefile: "/dev/mmcblk0" }, { canonicaldevicefile: "/dev/sdc", wwn: "0x456" }];
++    expect(diskRows(disks, [], {}, ["wwn:0x123", "/dev/mmcblk0"])).toEqual([
++      expect.objectContaining({ device: "/dev/sdc" }),
++    ]);
++  });
++
++  it("aliases mounted filesystems and totals only selected distinct filesystems", () => {
++    const archive = { uuid: "archive", mountpoint: "/srv/archive", used: "1.5 GiB", available: "2048" };
++    const mounts = [
++      archive,
++      { ...archive, mountpoint: "/srv/duplicate" },
++      { uuid: "root", mountpoint: "/", used: "1 GiB", available: "4096" },
++    ];
++    const result = filesystemRows(mounts, { "/srv/archive": "Archive", root: "System" }, ["archive"]);
++    expect(result.filesystems.map(({ name }) => name)).toEqual(["Archive", "/srv/duplicate", "System"]);
++    expect(result.filesystemTotal).toEqual({ used: 1.5 * 1024 ** 3, available: 2048 });
++    expect(filesystemRows(mounts).filesystemTotal).toBeNull();
++    expect(filesystemRows([archive]).filesystemTotal).toEqual(result.filesystemTotal);
 +  });
 +
 +  it("uses the OMV session cookie and logs in again when it expires", async () => {
@@ -823,6 +922,7 @@ index 0000000..50a1f50
 +    const signal = AbortSignal.timeout(2000);
 +    const first = await collectOmv(widget, base, signal, "omv");
 +    expect(first.disks[0].temperature).toBe(36);
++    expect(first.disks[0].aliasKey).toBeUndefined();
 +    expect(first.filesystems[0]).toMatchObject({ name: "Data", available: 1073741824, percentage: 50 });
 +    currentSession = "2";
 +    expect(await collectOmv(widget, base, signal, "omv")).toEqual(first);
@@ -842,22 +942,22 @@ index 0000000..cb2338c
 +export default widget;
 diff --git a/src/widgets/storage/component.jsx b/src/widgets/storage/component.jsx
 new file mode 100644
-index 0000000..1c8a8c8
+index 0000000..2569e21
 --- /dev/null
 +++ b/src/widgets/storage/component.jsx
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,128 @@
 +import Container from "components/services/widget/container";
 +import { useTranslation } from "next-i18next/pages";
 +
++import Section from "./section";
 +import { Status, Table } from "./table";
-+
-+import useWidgetAPI from "utils/proxy/use-widget-api";
++import useSnapshot from "./use-snapshot";
 +
 +const staleMeasurement = 2 * 60 * 60 * 1000;
 +
 +export default function DiskHealth({ service, showMeasurements = false, showFilesystems = false }) {
 +  const { t } = useTranslation();
-+  const { data, error } = useWidgetAPI(service.widget, undefined, undefined, { refreshInterval: 60_000 });
++  const { data, error } = useSnapshot(service.widget);
 +  const label = (name) => t(`storageHealth.${name}`);
 +  const renderDate = (value) =>
 +    value ? t("common.date", { value, formatParams: { value: { dateStyle: "short", timeStyle: "short" } } }) : "—";
@@ -933,29 +1033,42 @@ index 0000000..1c8a8c8
 +    },
 +  ];
 +
++  const diskIssues = data.disks.filter(({ status }) => status === "warning" || status === "smartError").length;
++  const diskSummary = [
++    t("common.number", { value: data.disks.length }),
++    diskIssues > 0 && t("storageHealth.diskIssueCount", { count: diskIssues }),
++    data.systemOffline && label("systemOffline"),
++    data.smartUnavailable && label("smartUnavailable"),
++  ]
++    .filter(Boolean)
++    .join(" · ");
++  const volumeUsage = data.filesystemTotal
++    ? t("storageHealth.filesystemSummary", {
++        used: t("common.bbytes", { value: data.filesystemTotal.used }),
++        available: t("common.bbytes", { value: data.filesystemTotal.available }),
++      })
++    : t("storageHealth.volumeCount", { count: data.filesystems?.length ?? 0 });
++  const volumeSummary = [volumeUsage, data.filesystemsUnavailable && label("volumesUnavailable")]
++    .filter(Boolean)
++    .join(" · ");
++
 +  return (
 +    <Container service={service}>
 +      <div className="@container min-w-0 w-full">
 +        {(data.stale || error) && (
 +          <p className="px-2 pb-1 text-xs text-amber-700 dark:text-amber-300">{label("staleData")}</p>
 +        )}
-+        {data.systemOffline && (
-+          <p className="px-2 pb-1 text-xs text-amber-700 dark:text-amber-300">{label("systemOffline")}</p>
-+        )}
-+        {data.smartUnavailable && <p className="px-2 pb-1 text-xs opacity-75">{label("smartUnavailable")}</p>}
-+        {!data.disks.length && <p className="p-2 text-xs opacity-75">{label("noDisks")}</p>}
-+        <Table label={label("disks")} columns={diskColumns} rows={data.disks} />
++        <Section title={label("disks")} summary={diskSummary}>
++          {!data.disks.length && <p className="p-2 text-xs opacity-85">{label("noDisks")}</p>}
++          <Table label={label("disks")} columns={diskColumns} rows={data.disks} />
++        </Section>
 +        {showFilesystems && (
-+          <>
-+            <p className="px-2 pt-2 pb-1 text-xs font-medium">{label("volumes")}</p>
-+            {data.filesystemsUnavailable && (
-+              <p className="px-2 pb-1 text-xs opacity-75">{label("volumesUnavailable")}</p>
-+            )}
++          <Section title={label("volumes")} summary={volumeSummary}>
 +            {!data.filesystemsUnavailable && data.filesystems.length === 0 && (
-+              <p className="p-2 text-xs opacity-75">{label("noVolumes")}</p>
++              <p className="p-2 text-xs opacity-85">{label("noVolumes")}</p>
 +            )}
 +            <Table label={label("volumes")} columns={volumeColumns} rows={data.filesystems} />
-+          </>
++          </Section>
 +        )}
 +      </div>
 +    </Container>
@@ -963,10 +1076,10 @@ index 0000000..1c8a8c8
 +}
 diff --git a/src/widgets/storage/component.test.jsx b/src/widgets/storage/component.test.jsx
 new file mode 100644
-index 0000000..b26c115
+index 0000000..973d356
 --- /dev/null
 +++ b/src/widgets/storage/component.test.jsx
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,62 @@
 +// @vitest-environment jsdom
 +
 +import { screen, within } from "@testing-library/react";
@@ -979,21 +1092,22 @@ index 0000000..b26c115
 +
 +vi.mock("utils/proxy/use-widget-api", () => ({ default: vi.fn() }));
 +
-+describe("disk health table", () => {
-+  it("shows the configured name, a copyable alias key, and the sleeping status", () => {
++const disk = {
++  id: "wwn:0x123",
++  name: "Archive",
++  model: "Fixture Disk",
++  device: "/dev/sdb",
++  status: "sleeping",
++  temperature: null,
++};
++
++const service = { widget: { type: "omvdisks" } };
++
++describe("disk health sections", () => {
++  it("keeps independent summaries visible and hides tables and alias keys by default", () => {
 +    useWidgetAPI.mockReturnValue({
 +      data: {
-+        disks: [
-+          {
-+            id: "wwn:0x123",
-+            aliasKey: "wwn:0x123",
-+            name: "Archive",
-+            model: "Fixture Disk",
-+            device: "/dev/sdb",
-+            status: "sleeping",
-+            temperature: null,
-+          },
-+        ],
++        disks: [disk],
 +        filesystems: [
 +          {
 +            id: "/srv/archive",
@@ -1004,29 +1118,44 @@ index 0000000..b26c115
 +            percentage: 50,
 +          },
 +        ],
++        filesystemTotal: { used: 1024 ** 3, available: 1024 },
 +      },
 +    });
-+    renderWithProviders(<DiskHealth service={{ widget: { type: "omvdisks" } }} showFilesystems />);
-+    const disks = within(screen.getByRole("table", { name: "storageHealth.disks" }));
-+    expect(disks.getByText("Archive")).toBeInTheDocument();
-+    expect(disks.getByText("wwn:0x123")).toBeInTheDocument();
-+    expect(disks.getByText("storageHealth.sleeping")).toBeInTheDocument();
-+    expect(within(screen.getByRole("table", { name: "storageHealth.volumes" })).getByText("1 GiB")).toBeInTheDocument();
++    const { container } = renderWithProviders(<DiskHealth service={service} showFilesystems />);
++    const [disks, volumes] = container.querySelectorAll("details");
++    expect(disks).not.toHaveAttribute("open");
++    expect(volumes).not.toHaveAttribute("open");
++    expect(within(disks).getByText("1")).toBeInTheDocument();
++    expect(within(volumes).getByText("storageHealth.filesystemSummary")).toBeInTheDocument();
++    expect(screen.queryByText("storageHealth.aliasKey")).not.toBeInTheDocument();
++    disks.querySelector("summary").click();
++    expect(disks).toHaveAttribute("open");
++    expect(volumes).not.toHaveAttribute("open");
++    expect(within(disks).getByText("Archive")).toBeInTheDocument();
++    expect(within(disks).getByText("storageHealth.sleeping")).toBeInTheDocument();
++  });
++
++  it("shows the copyable alias key when the server includes it", () => {
++    useWidgetAPI.mockReturnValue({ data: { disks: [{ ...disk, aliasKey: "wwn:0x123" }] } });
++    renderWithProviders(<DiskHealth service={service} />);
++    expect(screen.getByText("storageHealth.aliasKey")).toBeInTheDocument();
++    expect(screen.getByText("wwn:0x123")).toBeInTheDocument();
 +  });
 +});
 diff --git a/src/widgets/storage/proxy.js b/src/widgets/storage/proxy.js
 new file mode 100644
-index 0000000..ed9e677
+index 0000000..20590c1
 --- /dev/null
 +++ b/src/widgets/storage/proxy.js
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,164 @@
 +import { createHash } from "node:crypto";
 +
 +import cache from "memory-cache";
 +
 +import getServiceWidget from "utils/config/service-helpers";
 +
-+const refreshInterval = 5 * 60 * 1000;
++const minute = 60 * 1000;
++const maxTimerDelay = 2 ** 31 - 1;
 +const retention = 24 * 60 * 60 * 1000;
 +const pending = new Map();
 +
@@ -1110,44 +1239,59 @@ index 0000000..ed9e677
 +    const widget = await getServiceWidget(group, service, index);
 +    if (!widget || widget.type !== type) return res.status(400).json({ error: "Missing widget configuration" });
 +
++    const minutes = widget.refreshIntervalMinutes ?? 60;
++    if (!Number.isInteger(minutes) || minutes < 1 || minutes * minute >= maxTimerDelay) {
++      return res
++        .status(200)
++        .json({ error: "refreshIntervalMinutes must be a positive whole number of minutes below 35792" });
++    }
++    const interval = minutes * minute;
 +    const key = createHash("sha256")
 +      .update(JSON.stringify([group, service, index, widget]))
 +      .digest("hex");
 +    const cacheKey = `system-widget:${key}`;
 +    const previous = cache.get(cacheKey);
-+    if (previous?.refreshAfter > Date.now()) return res.status(200).json(previous.payload);
++    if (previous?.nextRefreshAt > Date.now()) return res.status(200).json(previous);
 +
 +    if (!pending.has(key)) {
-+      const refresh = Promise.resolve().then(async () => {
-+        try {
-+          const data = await collect(
-+            widget,
-+            upstreamURL(widget.url),
-+            AbortSignal.timeout(30_000),
-+            key,
-+            previous?.payload,
-+          );
-+          const payload = { ...data, updatedAt: new Date().toISOString(), stale: false };
-+          cache.put(cacheKey, { payload, refreshAfter: Date.now() + refreshInterval }, retention);
-+          return payload;
-+        } catch (error) {
-+          if (previous) return { ...previous.payload, stale: true };
-+          const messages = {
-+            400: "Missing or invalid widget configuration",
-+            401: "Upstream authentication failed",
-+            403: "Upstream access denied",
-+            404: "Upstream API or resource unavailable",
-+          };
-+          // Pass upstream failures as widget data so a hosting proxy cannot replace them with an HTML error page.
-+          const detail = error instanceof WidgetRequestError ? error.publicMessage : undefined;
-+          return { error: detail ?? messages[error.status] ?? "Upstream data unavailable" };
-+        } finally {
-+          pending.delete(key);
-+        }
-+      });
++      const refresh = Promise.resolve()
++        .then(async () => {
++          let payload;
++          try {
++            const data = await collect(
++              widget,
++              upstreamURL(widget.url),
++              AbortSignal.timeout(30_000),
++              key,
++              previous?.updatedAt ? previous : undefined,
++            );
++            payload = { ...data, updatedAt: new Date().toISOString(), stale: false };
++          } catch (error) {
++            if (previous?.updatedAt) {
++              payload = { ...previous, stale: true };
++            } else {
++              const messages = {
++                400: "Missing or invalid widget configuration",
++                401: "Upstream authentication failed",
++                403: "Upstream access denied",
++                404: "Upstream API or resource unavailable",
++              };
++              // Return JSON widget errors even when the hosting proxy replaces HTTP error pages.
++              const detail = error instanceof WidgetRequestError ? error.publicMessage : undefined;
++              payload = { error: detail ?? messages[error.status] ?? "Upstream data unavailable" };
++            }
++          }
++          const snapshot = { ...payload, nextRefreshAt: Date.now() + interval };
++          cache.put(cacheKey, snapshot, Math.min(interval + retention, maxTimerDelay));
++          return snapshot;
++        })
++        .finally(() => pending.delete(key));
 +      pending.set(key, refresh);
 +    }
 +
++    if (previous?.updatedAt) {
++      return res.status(200).json({ ...previous, stale: true, refreshing: true });
++    }
 +    return res.status(200).json(await pending.get(key));
 +  };
 +}
@@ -1170,10 +1314,10 @@ index 0000000..ed9e677
 +}
 diff --git a/src/widgets/storage/proxy.test.js b/src/widgets/storage/proxy.test.js
 new file mode 100644
-index 0000000..a45319b
+index 0000000..61e5f6e
 --- /dev/null
 +++ b/src/widgets/storage/proxy.test.js
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,108 @@
 +import cache from "memory-cache";
 +import { afterEach, describe, expect, it, vi } from "vitest";
 +
@@ -1195,27 +1339,75 @@ index 0000000..a45319b
 +});
 +
 +describe("storage widget proxy", () => {
-+  it("shares concurrent reads, serves a five-minute cache and keeps older data on a failed refresh", async () => {
++  it("shares cold reads and refreshes the snapshot in the background after the default hour", async () => {
 +    vi.useFakeTimers();
 +    getServiceWidget.mockResolvedValue(widget);
++    let completeRefresh;
 +    const collect = vi
 +      .fn()
 +      .mockResolvedValueOnce({ sites: [{ id: "local" }] })
-+      .mockRejectedValueOnce(new Error("network failure"));
++      .mockImplementationOnce(
++        () =>
++          new Promise((resolve) => {
++            completeRefresh = resolve;
++          }),
++      );
 +    const proxy = createSnapshotProxy("cloudron", collect);
 +    const first = createMockRes();
 +    const second = createMockRes();
 +    await Promise.all([proxy(req, first), proxy(req, second)]);
 +    expect(first.body).toEqual(second.body);
-+    expect(collect).toHaveBeenCalledTimes(1);
-+    await proxy(req, createMockRes());
++    expect(first.body.nextRefreshAt - Date.now()).toBe(60 * 60_000);
 +    expect(collect).toHaveBeenCalledTimes(1);
 +
-+    vi.advanceTimersByTime(300_000);
-+    const refreshed = createMockRes();
-+    await proxy(req, refreshed);
-+    expect(refreshed.body).toEqual({ ...first.body, stale: true });
++    vi.advanceTimersByTime(60 * 60_000 - 1);
++    await proxy(req, createMockRes());
++    expect(collect).toHaveBeenCalledTimes(1);
++    vi.advanceTimersByTime(1);
++    const stale = createMockRes();
++    const concurrent = createMockRes();
++    await Promise.all([proxy(req, stale), proxy(req, concurrent)]);
++    expect(stale.body).toEqual({ ...first.body, stale: true, refreshing: true });
++    expect(concurrent.body).toEqual(stale.body);
 +    expect(collect).toHaveBeenCalledTimes(2);
++
++    completeRefresh({ sites: [{ id: "updated" }] });
++    await vi.advanceTimersByTimeAsync(0);
++    const updated = createMockRes();
++    await proxy(req, updated);
++    expect(updated.body).toMatchObject({ sites: [{ id: "updated" }], stale: false });
++    expect(updated.body.refreshing).toBeUndefined();
++    expect(collect).toHaveBeenCalledTimes(2);
++  });
++
++  it("honors the configured interval and retains failed snapshots until the next due read", async () => {
++    vi.useFakeTimers();
++    getServiceWidget.mockResolvedValue({ ...widget, refreshIntervalMinutes: 9 });
++    const collect = vi
++      .fn()
++      .mockResolvedValueOnce({ sites: [{ id: "local" }] })
++      .mockRejectedValue(new Error("network failure"));
++    const proxy = createSnapshotProxy("cloudron", collect);
++    const first = createMockRes();
++    await proxy(req, first);
++    expect(first.body.nextRefreshAt - Date.now()).toBe(9 * 60_000);
++
++    vi.advanceTimersByTime(9 * 60_000);
++    await proxy(req, createMockRes());
++    await vi.advanceTimersByTimeAsync(0);
++    const failed = createMockRes();
++    await proxy(req, failed);
++    expect(failed.body).toEqual({ ...first.body, stale: true, nextRefreshAt: Date.now() + 9 * 60_000 });
++    expect(collect).toHaveBeenCalledTimes(2);
++  });
++
++  it("rejects invalid intervals without reaching the source", async () => {
++    getServiceWidget.mockResolvedValue({ ...widget, refreshIntervalMinutes: 0 });
++    const collect = vi.fn();
++    const response = createMockRes();
++    await createSnapshotProxy("cloudron", collect)(req, response);
++    expect(response.body.error).toContain("refreshIntervalMinutes");
++    expect(collect).not.toHaveBeenCalled();
 +  });
 +
 +  it("rejects unexpected endpoints and returns generic errors for unsuccessful upstream reads", async () => {
@@ -1231,9 +1423,32 @@ index 0000000..a45319b
 +    const failed = createMockRes();
 +    await proxy(req, failed);
 +    expect(failed.statusCode).toBe(200);
-+    expect(failed.body).toEqual({ error: "Upstream access denied" });
++    expect(failed.body).toMatchObject({ error: "Upstream access denied" });
 +  });
 +});
+diff --git a/src/widgets/storage/section.jsx b/src/widgets/storage/section.jsx
+new file mode 100644
+index 0000000..a4f8b10
+--- /dev/null
++++ b/src/widgets/storage/section.jsx
+@@ -0,0 +1,17 @@
++import { IoChevronForward } from "react-icons/io5";
++
++export default function Section({ title, summary, children }) {
++  return (
++    <details className="group/storage-section m-1 rounded-sm bg-theme-200/65 dark:bg-theme-900/45">
++      <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-1 px-2 py-2 text-xs focus-visible:outline focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
++        <IoChevronForward
++          aria-hidden="true"
++          className="self-center transition-transform group-open/storage-section:rotate-90"
++        />
++        <span className="font-medium">{title}</span>
++        <span className="min-w-0 wrap-anywhere opacity-85">{summary}</span>
++      </summary>
++      <div className="border-t border-theme-500/20">{children}</div>
++    </details>
++  );
++}
 diff --git a/src/widgets/storage/table.jsx b/src/widgets/storage/table.jsx
 new file mode 100644
 index 0000000..7903a6c
@@ -1294,6 +1509,29 @@ index 0000000..7903a6c
 +      </tbody>
 +    </table>
 +  );
++}
+diff --git a/src/widgets/storage/use-snapshot.js b/src/widgets/storage/use-snapshot.js
+new file mode 100644
+index 0000000..3af5971
+--- /dev/null
++++ b/src/widgets/storage/use-snapshot.js
+@@ -0,0 +1,17 @@
++import useWidgetAPI from "utils/proxy/use-widget-api";
++
++const refreshCheckInterval = 2500;
++const maxTimerDelay = 2 ** 31 - 1;
++
++function nextRead(snapshot) {
++  if (snapshot?.refreshing) return refreshCheckInterval;
++  if (!snapshot?.nextRefreshAt) return 0;
++  return Math.min(maxTimerDelay, Math.max(refreshCheckInterval, snapshot.nextRefreshAt - Date.now()));
++}
++
++export default function useSnapshot(widget) {
++  return useWidgetAPI(widget, undefined, undefined, {
++    refreshInterval: nextRead,
++    revalidateOnFocus: false,
++  });
 +}
 diff --git a/src/widgets/widgets.js b/src/widgets/widgets.js
 index 9da35f3..d95e4f5 100644
