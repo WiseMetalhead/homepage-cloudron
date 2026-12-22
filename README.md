@@ -104,6 +104,13 @@ Package 2.2.0 adds three service widgets. Add the entries you need to `services.
 
 Set the `HOMEPAGE_VAR_*` values in the app environment or replace the placeholders in your private `services.yaml`. For disk names, open **Disk alias key** on a row and copy the displayed value into `diskAliases` for that widget. Disks without an alias are shown by model or device name. Each widget fetches data through the Homepage server and caches successful reads for five minutes.
 
+#### Beszel authentication with OIDC
+
+Beszel may disable password sign-in for regular users when OIDC is enabled. Package 2.2.1 supports two additional ways to authenticate `beszeldisks`.
+
+- To use the same credentials as Homepage's built-in `beszel` widget with `version: 2`, keep `username` and `password` and add `authMode: superuser`. This uses the PocketBase superuser account.
+- To use a token for a dedicated `Read Only` account that can view the selected system, set `key` to the account's token, for example `key: "{{HOMEPAGE_VAR_BESZEL_TOKEN}}"`. If your Beszel version does not offer API keys, a PocketBase administrator can generate a time-limited token from the **Impersonate** menu on that account's record in the `users` collection. Replace the token when it expires. [PocketBase token documentation](https://pocketbase.io/docs/authentication/#users-impersonation)
+
 ## Development
 
 Build and install the source package with the Cloudron CLI.

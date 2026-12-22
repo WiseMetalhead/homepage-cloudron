@@ -105,10 +105,10 @@ index 0000000..71c4ae5
 +}
 diff --git a/src/widgets/beszeldisks/proxy.js b/src/widgets/beszeldisks/proxy.js
 new file mode 100644
-index 0000000..d32379e
+index 0000000..dceed9e
 --- /dev/null
 +++ b/src/widgets/beszeldisks/proxy.js
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,83 @@
 +import {
 +  aliasFor,
 +  arrayField,
@@ -134,19 +134,31 @@ index 0000000..d32379e
 +}
 +
 +export async function collectBeszel(widget, base, signal, key) {
-+  requireSettings(widget, "username", "password", "systemId");
++  requireSettings(widget, "systemId");
 +  if (!/^[a-z0-9]+$/i.test(widget.systemId)) throw new WidgetRequestError(400);
 +
++  const authMode = widget.authMode ?? "user";
++  if (!["user", "superuser"].includes(authMode)) throw new WidgetRequestError(400, "Invalid Beszel authMode");
++  const collection = authMode === "superuser" ? "_superusers" : "users";
++
 +  async function authorize() {
-+    const { data } = await requestJSON(new URL("api/collections/users/auth-with-password", base), {
-+      signal,
-+      body: { identity: widget.username, password: widget.password },
-+    });
-+    if (typeof data?.token !== "string" || !data.token) throw new WidgetRequestError(401);
-+    return data.token;
++    try {
++      const { data } = await requestJSON(new URL(`api/collections/${collection}/auth-with-password`, base), {
++        signal,
++        body: { identity: widget.username, password: widget.password },
++      });
++      if (typeof data?.token !== "string" || !data.token) throw new WidgetRequestError(401);
++      return data.token;
++    } catch (error) {
++      if (error.status !== 403 || authMode !== "user") throw error;
++      throw new WidgetRequestError(
++        403,
++        "Beszel refused user password sign-in. Use a user token as key, or set authMode to superuser for a PocketBase superuser account.",
++      );
++    }
 +  }
 +
-+  return withSession(key, authorize, async (token) => {
++  async function readDisks(token) {
 +    const headers = { Authorization: `Bearer ${token}` };
 +    const { data: system } = await requestJSON(new URL(`api/collections/systems/records/${widget.systemId}`, base), {
 +      signal,
@@ -169,26 +181,37 @@ index 0000000..d32379e
 +      disks: beszelDiskRows(records, widget.diskAliases),
 +      systemOffline: system.status === "down" || system.status === "paused",
 +    };
-+  });
++  }
++
++  if (widget.key !== undefined) {
++    requireSettings(widget, "key");
++    return readDisks(widget.key.trim());
++  }
++  requireSettings(widget, "username", "password");
++  return withSession(key, authorize, readDisks);
 +}
 +
 +export default createSnapshotProxy("beszeldisks", collectBeszel);
 diff --git a/src/widgets/beszeldisks/proxy.test.js b/src/widgets/beszeldisks/proxy.test.js
 new file mode 100644
-index 0000000..5cedcad
+index 0000000..7b8aec2
 --- /dev/null
 +++ b/src/widgets/beszeldisks/proxy.test.js
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,98 @@
 +import cache from "memory-cache";
 +import { afterEach, describe, expect, it, vi } from "vitest";
 +
-+import { collectBeszel } from "./proxy";
++import createMockRes from "test-utils/create-mock-res";
++import getServiceWidget from "utils/config/service-helpers";
++
++import proxy, { collectBeszel } from "./proxy";
 +
 +vi.mock("utils/config/service-helpers", () => ({ default: vi.fn() }));
 +
 +afterEach(() => {
 +  cache.clear();
 +  vi.unstubAllGlobals();
++  vi.resetAllMocks();
 +});
 +
 +describe("Beszel disks", () => {
@@ -225,6 +248,52 @@ index 0000000..5cedcad
 +      systemOffline: false,
 +    });
 +    expect(fetch).toHaveBeenCalledTimes(3);
++  });
++
++  it.each([
++    ["a superuser", { authMode: "superuser", username: "monitor@example.test", password: "fixture-password" }, 3],
++    ["a configured user token", { key: "fixture-token" }, 2],
++  ])("reads SMART with %s", async (_label, credentials, requestCount) => {
++    const fetch = vi.fn(async (url, request) => {
++      if (url.pathname.endsWith("/auth-with-password")) {
++        expect(url.pathname).toBe("/api/collections/_superusers/auth-with-password");
++        expect(request.method).toBe("POST");
++        return Response.json({ token: "fixture-token" });
++      }
++      expect(request.headers.Authorization).toBe("Bearer fixture-token");
++      if (url.pathname === "/api/collections/systems/records/minipc") return Response.json({ status: "up" });
++      expect(url.pathname).toBe("/api/collections/smart_devices/records");
++      return Response.json({ items: [], totalPages: 0 });
++    });
++    vi.stubGlobal("fetch", fetch);
++    const result = await collectBeszel(
++      { systemId: "minipc", ...credentials },
++      new URL("https://beszel.example.test/"),
++      AbortSignal.timeout(2000),
++      "beszel",
++    );
++    expect(result).toEqual({ disks: [], systemOffline: false });
++    expect(fetch).toHaveBeenCalledTimes(requestCount);
++  });
++
++  it("returns a readable widget error when Beszel disables user password sign-in", async () => {
++    getServiceWidget.mockResolvedValue({
++      type: "beszeldisks",
++      url: "https://beszel.example.test",
++      username: "monitor@example.test",
++      password: "fixture-password",
++      systemId: "minipc",
++    });
++    const fetch = vi.fn(async () =>
++      Response.json({ message: "The collection is not configured to allow password authentication." }, { status: 403 }),
++    );
++    vi.stubGlobal("fetch", fetch);
++    const res = createMockRes();
++    await proxy({ query: { group: "Infrastructure", service: "Beszel disks", index: "0" } }, res);
++    expect(res.statusCode).toBe(200);
++    expect(res.body.error).toMatch(/Beszel refused user password sign-in/);
++    expect(res.body.error).toContain("authMode to superuser");
++    expect(fetch).toHaveBeenCalledTimes(1);
 +  });
 +});
 diff --git a/src/widgets/beszeldisks/widget.js b/src/widgets/beszeldisks/widget.js
@@ -947,10 +1016,10 @@ index 0000000..b26c115
 +});
 diff --git a/src/widgets/storage/proxy.js b/src/widgets/storage/proxy.js
 new file mode 100644
-index 0000000..7e64cc3
+index 0000000..ed9e677
 --- /dev/null
 +++ b/src/widgets/storage/proxy.js
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,148 @@
 +import { createHash } from "node:crypto";
 +
 +import cache from "memory-cache";
@@ -962,9 +1031,10 @@ index 0000000..7e64cc3
 +const pending = new Map();
 +
 +export class WidgetRequestError extends Error {
-+  constructor(status) {
++  constructor(status, publicMessage) {
 +    super("Widget API request failed");
 +    this.status = status;
++    this.publicMessage = publicMessage;
 +  }
 +}
 +
@@ -1059,19 +1129,18 @@ index 0000000..7e64cc3
 +          );
 +          const payload = { ...data, updatedAt: new Date().toISOString(), stale: false };
 +          cache.put(cacheKey, { payload, refreshAfter: Date.now() + refreshInterval }, retention);
-+          return { status: 200, payload };
++          return payload;
 +        } catch (error) {
-+          if (previous) return { status: 200, payload: { ...previous.payload, stale: true } };
++          if (previous) return { ...previous.payload, stale: true };
 +          const messages = {
 +            400: "Missing or invalid widget configuration",
 +            401: "Upstream authentication failed",
 +            403: "Upstream access denied",
 +            404: "Upstream API or resource unavailable",
 +          };
-+          return {
-+            status: error.status === 400 ? 400 : 502,
-+            payload: { error: messages[error.status] ?? "Upstream data unavailable" },
-+          };
++          // Pass upstream failures as widget data so a hosting proxy cannot replace them with an HTML error page.
++          const detail = error instanceof WidgetRequestError ? error.publicMessage : undefined;
++          return { error: detail ?? messages[error.status] ?? "Upstream data unavailable" };
 +        } finally {
 +          pending.delete(key);
 +        }
@@ -1079,8 +1148,7 @@ index 0000000..7e64cc3
 +      pending.set(key, refresh);
 +    }
 +
-+    const { status, payload } = await pending.get(key);
-+    return res.status(status).json(payload);
++    return res.status(200).json(await pending.get(key));
 +  };
 +}
 +
@@ -1102,7 +1170,7 @@ index 0000000..7e64cc3
 +}
 diff --git a/src/widgets/storage/proxy.test.js b/src/widgets/storage/proxy.test.js
 new file mode 100644
-index 0000000..af750b7
+index 0000000..a45319b
 --- /dev/null
 +++ b/src/widgets/storage/proxy.test.js
 @@ -0,0 +1,60 @@
@@ -1162,7 +1230,7 @@ index 0000000..af750b7
 +
 +    const failed = createMockRes();
 +    await proxy(req, failed);
-+    expect(failed.statusCode).toBe(502);
++    expect(failed.statusCode).toBe(200);
 +    expect(failed.body).toEqual({ error: "Upstream access denied" });
 +  });
 +});

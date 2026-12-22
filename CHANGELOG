@@ -1,3 +1,7 @@
+[2.2.1]
+* Support PocketBase superuser login and regular-user tokens in the Beszel disks widget.
+* Preserve widget API error messages behind hosting proxies.
+
 [2.2.0]
 * Add OpenMediaVault and Beszel disk widgets with configurable disk names.
 * Add a Cloudron widget for backup storage, available platform backups and the latest backup attempt.
