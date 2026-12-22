@@ -212,6 +212,59 @@
             "creationDate": "Tue, 22 Dec 2026 13:53:56 GMT",
             "ts": "Tue, 22 Dec 2026 13:53:56 GMT",
             "publishState": "testing"
+        },
+        "2.3.0": {
+            "manifest": {
+                "id": "com.homepage.cloudron",
+                "title": "Homepage",
+                "version": "2.3.0",
+                "upstreamVersion": "2.10.0",
+                "tagline": "A customizable dashboard for services, bookmarks and system metrics",
+                "website": "https://gethomepage.dev/",
+                "packageUrl": "https://github.com/WiseMetalhead/homepage-cloudron",
+                "packagerName": "WiseMetalhead",
+                "packagerUrl": "https://github.com/WiseMetalhead",
+                "minBoxVersion": "10.0.0",
+                "healthCheckPath": "/api/healthcheck",
+                "httpPort": 3000,
+                "memoryLimit": 536870912,
+                "iconUrl": "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/logo.png",
+                "description": "This Homepage Community App was packaged with AI assistance. Its Cloudron-specific changes include three widgets exclusive to this package. The widget types are `omvdisks`, `beszeldisks`, and `cloudron`.\n\nHomepage is a self-hosted dashboard for organizing service links and bookmarks, displaying service status, and monitoring resources.\n\nConfigure the dashboard with YAML files. Homepage includes search, custom layouts, themes, and widgets for a wide range of services.\n\nThe Cloudron package uses Cloudron accounts for access control and stores the configuration in persistent app storage. Disk usage can be displayed for the filesystems available to the app through its storage and mounted volumes.\n",
+                "postInstallMessage": "Open Homepage and sign in with your Cloudron account if you enabled Cloudron user management. For a password-only installation, read the generated password in the app's **Web Terminal**.\n\n```sh\ncat /app/data/.auth/password\n```\n\nHomepage uses a single password for the dashboard. See the [package documentation](https://github.com/WiseMetalhead/homepage-cloudron#sign-in) for the optional password alongside Cloudron sign-in.\n\nUse **File Manager** to edit `services.yaml`, `bookmarks.yaml`, `settings.yaml` and `widgets.yaml` in the app data directory. To monitor an additional disk, attach a Cloudron volume under **Storage → Mounts** in read-only mode. See the [two-disk example](https://github.com/WiseMetalhead/homepage-cloudron#disk-usage).\n",
+                "changelog": "* Add collapsible summaries and theme-aware surfaces to the storage and Cloudron widgets.\n* Support hiding OMV disks, naming filesystems, and choosing which filesystems to total.\n* Keep disk alias keys out of the default display and allow showing them during setup.\n* Add configurable refresh intervals with hourly defaults and background refresh of cached snapshots.\n* Disclose AI-assisted packaging and describe the package-specific widgets in the catalog.\n",
+                "tags": [
+                    "dashboard",
+                    "bookmarks",
+                    "monitoring"
+                ],
+                "addons": {
+                    "localstorage": {},
+                    "oidc": {
+                        "loginRedirectUri": "/api/auth/callback/homepage-oidc",
+                        "tokenSignatureAlgorithm": "RS256"
+                    }
+                },
+                "manifestVersion": 2,
+                "optionalSso": true,
+                "checklist": {
+                    "first-oidc-sign-in": {
+                        "sso": true,
+                        "message": "Open Homepage and sign in with your Cloudron account."
+                    },
+                    "initial-password": {
+                        "sso": false,
+                        "message": "Read the generated dashboard password in Web Terminal: cat /app/data/.auth/password"
+                    }
+                },
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/screenshots/web-light.png",
+                    "https://raw.githubusercontent.com/WiseMetalhead/homepage-cloudron/main/screenshots/web-dark.png"
+                ],
+                "dockerImage": "ghcr.io/wisemetalhead/homepage-cloudron@sha256:a34afae8bbb94e30f760b771c35f939cb14c836f3c03ff40227fd43cc7012309"
+            },
+            "creationDate": "Tue, 22 Dec 2026 14:46:48 GMT",
+            "ts": "Tue, 22 Dec 2026 14:46:48 GMT",
+            "publishState": "testing"
         }
     }
 }
