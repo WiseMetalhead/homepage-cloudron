@@ -68,6 +68,42 @@ This example uses `/app/data` for the first filesystem and `/media/storage` for 
 
 The paths must refer to distinct filesystems for the numbers to describe separate disks. The `-a` flag includes bind mounts that GNU `df` normally hides. Use `/` when checking the filesystem that backs the container's root. If Cloudron data has been moved, check which filesystem `/app/data` belongs to before using it as the system disk. To get host metrics without mounting any host directories into Homepage, use the [Glances widget](https://gethomepage.dev/widgets/services/glances/) with Glances running on the host.
 
+### Storage and Cloudron widgets
+
+Package 2.2.0 adds three service widgets. Add the entries you need to `services.yaml`. The Homepage container must be able to reach each configured URL. Use HTTPS with a certificate trusted by the container when sending credentials.
+
+```yaml
+- Infrastructure:
+    - NAS disks:
+        widget:
+          type: omvdisks
+          url: https://nas.example.com
+          username: homepage
+          password: "{{HOMEPAGE_VAR_OMV_PASSWORD}}"
+          diskAliases:
+            "wwn:0x5000000000000001": Archive
+    - Mini PC disks:
+        widget:
+          type: beszeldisks
+          url: https://beszel.example.com
+          username: homepage@example.com
+          password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"
+          systemId: abcdefghijk1234
+          diskAliases:
+            "abcdefghijk5678": System SSD
+    - Cloudron backups:
+        widget:
+          type: cloudron
+          url: https://my.example.com
+          key: "{{HOMEPAGE_VAR_CLOUDRON_TOKEN}}"
+```
+
+- **OMV 8.** Use an OMV account with the administrator role and password login to the web interface. The widget shows attached disks and reports used and available space per mounted filesystem. SMART uses standby mode to let sleeping disks stay asleep.
+- **Beszel.** Use a `Read Only` user with password login and access to the selected system. Use the record ID from the system page URL for `systemId`. The widget displays the disks Beszel reports in its SMART table, with the time of each measurement. Measurements older than two hours are marked as old.
+- **Cloudron 10.** Use a `Readonly` API token from a Cloudron administrator account. Each row represents a backup site. The last available platform backup and the last attempt use separate columns, so an unsuccessful attempt is visible even when an earlier backup is available. App-only backup sites can have a successful attempt without a platform backup.
+
+Set the `HOMEPAGE_VAR_*` values in the app environment or replace the placeholders in your private `services.yaml`. For disk names, open **Disk alias key** on a row and copy the displayed value into `diskAliases` for that widget. Disks without an alias are shown by model or device name. Each widget fetches data through the Homepage server and caches successful reads for five minutes.
+
 ## Development
 
 Build and install the source package with the Cloudron CLI.

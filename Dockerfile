@@ -19,6 +19,7 @@ RUN npm install --global "pnpm@${PNPM_VERSION}" && \
 COPY patches/ /tmp/homepage-patches/
 COPY assets/ ./src/assets/
 RUN git apply /tmp/homepage-patches/*.patch && \
+    pnpm test src/widgets/storage src/widgets/omvdisks src/widgets/beszeldisks src/widgets/cloudron && \
     NEXT_PUBLIC_VERSION="v${HOMEPAGE_VERSION}" pnpm build
 
 FROM node-base AS runtime

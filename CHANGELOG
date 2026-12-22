@@ -1,3 +1,7 @@
+[2.2.0]
+* Add OpenMediaVault and Beszel disk widgets with configurable disk names.
+* Add a Cloudron widget for backup storage, available platform backups and the latest backup attempt.
+
 [2.1.0]
 * Support local dashboard images uploaded through Cloudron File Manager.
 
