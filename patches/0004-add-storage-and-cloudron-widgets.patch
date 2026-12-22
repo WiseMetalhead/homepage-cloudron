@@ -1428,20 +1428,17 @@ index 0000000..61e5f6e
 +});
 diff --git a/src/widgets/storage/section.jsx b/src/widgets/storage/section.jsx
 new file mode 100644
-index 0000000..a4f8b10
+index 0000000..563c756
 --- /dev/null
 +++ b/src/widgets/storage/section.jsx
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,14 @@
 +import { IoChevronForward } from "react-icons/io5";
 +
 +export default function Section({ title, summary, children }) {
 +  return (
-+    <details className="group/storage-section m-1 rounded-sm bg-theme-200/65 dark:bg-theme-900/45">
++    <details className="m-1 rounded-sm bg-theme-200/65 dark:bg-theme-900/45 [&[open]>summary>svg]:rotate-90">
 +      <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-1 px-2 py-2 text-xs focus-visible:outline focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
-+        <IoChevronForward
-+          aria-hidden="true"
-+          className="self-center transition-transform group-open/storage-section:rotate-90"
-+        />
++        <IoChevronForward aria-hidden="true" className="self-center shrink-0" />
 +        <span className="font-medium">{title}</span>
 +        <span className="min-w-0 wrap-anywhere opacity-85">{summary}</span>
 +      </summary>
