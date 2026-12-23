@@ -210,8 +210,8 @@
         "dockerImage": "ghcr.io/wisemetalhead/homepage-cloudron@sha256:fc116c14234532fc21abb96fd3498300d32df17579e62b06eede0637a95c3072"
       },
       "creationDate": "Tue, 22 Dec 2026 13:53:56 GMT",
-      "ts": "Tue, 22 Dec 2026 13:53:56 GMT",
-      "publishState": "testing"
+      "ts": "Wed, 23 Dec 2026 09:20:30 +0000",
+      "publishState": "published"
     },
     "2.3.0": {
       "manifest": {
